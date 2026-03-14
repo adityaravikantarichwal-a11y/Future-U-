@@ -1,0 +1,46 @@
+databases:
+  - name: futureu-db
+    databaseName: futureu
+    user: futureu
+
+services:
+  - type: web
+    name: futureu-api
+    runtime: node
+    rootDir: .
+    buildCommand: npm install && npm run db:generate -w @futureu/db && npm run build -w @futureu/shared && npm run build -w @futureu/db && npm run build -w @futureu/api
+    startCommand: node packages/db/scripts/deploy.mjs && node packages/db/scripts/seed.mjs && npm run start -w @futureu/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: futureu-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: RESUME_ENCRYPTION_KEY
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5-mini
+      - key: OPENAI_REASONING_EFFORT
+        value: medium
+      - key: FUTUREU_ADMIN_EMAIL
+        sync: false
+      - key: FUTUREU_ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: futureu-web
+    runtime: node
+    rootDir: .
+    buildCommand: npm install && npm run build -w @futureu/shared && npm run build -w @futureu/web
+    startCommand: npm run start -w @futureu/web
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        value: https://futureu-api.onrender.com
